@@ -88,7 +88,9 @@ Ein serverseitiger Fehler ist aufgetreten. Wiederhole den Request nach einer kur
 
 **503** · `type`: `https://docs.trassets.ai/concepts/errors#service-unavailable`
 
-Die API ist gerade überlastet oder konnte den Request im Moment nicht prüfen. Warte die Sekunden aus dem `Retry-After`-Header ab und versuche es dann erneut.
+Kann jeder Endpunkt liefern. Die API ist gerade überlastet – alle ihre Datenbankverbindungen sind belegt, und binnen 5 Sekunden ist keine frei geworden (`detail`: `Service temporarily unavailable. Please retry.`) – oder sie konnte den Request im Moment nicht prüfen. Warte die Sekunden aus dem `Retry-After`-Header ab und versuche es dann erneut.
+
+Unverändert wiederholen lohnt sich nur bei `429`, `500` und `503`. Trägt die Antwort einen `Retry-After`-Header, warte mindestens so viele Sekunden bis zum nächsten Versuch, sonst ein paar Sekunden. Verdopple die Wartezeit bei jedem weiteren Fehlschlag. Alle anderen Fehler brauchen einen korrigierten Request, unverändert scheitert er erneut.
 
 <Warning>
   Ein **401** bedeutet, dass der `X-API-Key`-Header fehlt oder der Key abgelaufen ist. Ein unbekannter oder deaktivierter Key liefert **403**, ebenso ein für den MCP-Server erstellter Key oder ein gültiger Key ohne die erforderliche Zugriffsstufe. Das Feld `detail` zeigt, welcher Fall vorliegt.
