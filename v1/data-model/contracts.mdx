@@ -240,15 +240,26 @@ represents a scheduled debit with a validity interval.
 
 ## contract_ends
 
-`GET /v1/contracts/contract_ends` — lease end dates and extension/option handling. Useful
-to track upcoming expiries, deadlines for exercising options, and the current exercise
-status.
+`GET /v1/contracts/contract_ends` — termination dates and extension options per lease, one
+row per date. Useful to track upcoming expiries, deadlines for exercising options, and their
+current status.
 
 <Note>
   This endpoint requires a `property_id` query parameter — a request without it returns
   `400 Bad Request` with `"Missing required filter(s): ['property_id']"`. See
   [Filtering](/v1/concepts/filtering).
 </Note>
+
+<ResponseField name="contract_end_id" type="string">
+  Stable, unique identifier of the date. ixHaus: `ixhaus_flvtg_<id>`; WoWiport:
+  `wowiport_option_<agreement>_<stage>_<floor_area_person_id>`.
+</ResponseField>
+
+<ResponseField name="parent_contract_end_id" type="string">
+  For a termination date: `contract_end_id` of the option it belongs to, otherwise `null`.
+  Can point to an ID that is not in the response, if that option is not exported. Always
+  `null` for WoWiport.
+</ResponseField>
 
 <ResponseField name="property_id" type="string" required>
   Unique property identifier.
@@ -262,14 +273,19 @@ status.
   Identifies the tenancy this record applies to.
 </ResponseField>
 
+<ResponseField name="type" type="string">
+  `Kündigungstermin` (termination date) or `Option` (extension option). Always `Option` for
+  WoWiport.
+</ResponseField>
+
 <ResponseField name="period" type="object">
-  Start of the lease and its effective end date, after applying any option logic.
+  Start of the lease and the possible end date this row applies to.
   <Expandable title="properties">
     <ResponseField name="start" type="date">
       Start of the lease.
     </ResponseField>
     <ResponseField name="end" type="date">
-      Effective end date of the lease.
+      Possible end of the lease that this termination date or option applies to.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -295,7 +311,7 @@ status.
 </ResponseField>
 
 <ResponseField name="response_type" type="integer">
-  Code for how the tenant responded.
+  Code for how the tenant responded. `1` = exercised.
 </ResponseField>
 
 <ResponseField name="option_deadline" type="date">
@@ -310,14 +326,6 @@ status.
   Whether the option is exercised automatically if the tenant does not respond.
 </ResponseField>
 
-<ResponseField name="options_used" type="integer">
-  Number of extension options already used.
-</ResponseField>
-
-<ResponseField name="options_not_used" type="integer">
-  Number of extension options still available.
-</ResponseField>
-
 <ResponseField name="is_terminated" type="boolean">
   Whether the lease has been terminated.
 </ResponseField>
@@ -327,14 +335,17 @@ status.
 </ResponseField>
 
 <ResponseField name="option_state" type="object">
-  Status of the extension option, as a code + label pair.
+  Status of the termination date or option, as a code + label pair.
   <Expandable title="properties">
     <ResponseField name="code" type="integer">
-      Status code, `1`–`4`.
+      Status in the source system: `1` = active, `2` = inactive, `3` = not yet valid,
+      `4` = no longer valid.
     </ResponseField>
     <ResponseField name="label" type="string">
-      German label for the code: `1` = "Offen" (open), `2` = "Ausgeübt" (exercised),
-      `3` = "Nicht ausgeübt" (not exercised), `4` = "Abgelaufen" (expired).
+      German status label: "aktiv", "inaktiv", "noch nicht gültig", "nicht mehr gültig" or
+      "ausgeübt" (exercised). The label does not follow from the code: an exercised option
+      carries "ausgeübt" while `code` keeps the source status, for example `1`. To find
+      exercised options, filter on the label or on `response_type` = `1`.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -343,11 +354,10 @@ status.
   Free-text remarks on the extension option. Empty positions are omitted from the array.
 </ResponseField>
 
-<Warning>
-  `floor_area_person_id` alone does not uniquely identify a row, since a tenancy can have
-  multiple option/extension entries. Treat rows as a set per `floor_area_person_id`, not as
-  individually addressable records.
-</Warning>
+<Note>
+  `contract_end_id` identifies a row uniquely and stays the same across syncs. A tenancy
+  (`floor_area_person_id`) usually has several rows: one per termination date and option.
+</Note>
 
 ## index_rent
 

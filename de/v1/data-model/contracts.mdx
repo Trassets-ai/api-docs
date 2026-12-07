@@ -242,15 +242,26 @@ Datensatz repräsentiert eine geplante Sollstellung mit einem Gültigkeitsinterv
 
 ## contract_ends
 
-`GET /v1/contracts/contract_ends` — Mietvertragsenden und die Handhabung von
-Verlängerungen/Optionen. Hilfreich, um anstehende Vertragsabläufe, Fristen für die
-Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
+`GET /v1/contracts/contract_ends` — Kündigungstermine und Verlängerungsoptionen je
+Mietvertrag, eine Zeile je Termin. Hilfreich, um anstehende Vertragsabläufe, Fristen für die
+Ausübung von Optionen und deren aktuellen Status zu verfolgen.
 
 <Note>
   Dieser Endpunkt verlangt den Query-Parameter `property_id` — eine Anfrage ohne ihn
   beantwortet die API mit `400 Bad Request` und `"Missing required filter(s):
   ['property_id']"`. Siehe [Filterung](/de/v1/concepts/filtering).
 </Note>
+
+<ResponseField name="contract_end_id" type="string">
+  Stabile, eindeutige ID des Termins. ixHaus: `ixhaus_flvtg_<id>`; WoWiport:
+  `wowiport_option_<Vereinbarung>_<Stufe>_<floor_area_person_id>`.
+</ResponseField>
+
+<ResponseField name="parent_contract_end_id" type="string">
+  Bei einem Kündigungstermin: `contract_end_id` der Option, zu der er gehört, sonst `null`.
+  Kann auf eine ID zeigen, die nicht in der Antwort steht, wenn diese Option nicht exportiert
+  wird. Bei WoWiport immer `null`.
+</ResponseField>
 
 <ResponseField name="property_id" type="string" required>
   Eindeutige Objekt-ID.
@@ -264,15 +275,18 @@ Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
   Identifiziert das Mietverhältnis, auf das sich dieser Datensatz bezieht.
 </ResponseField>
 
+<ResponseField name="type" type="string">
+  `Kündigungstermin` oder `Option` (Verlängerungsoption). Bei WoWiport immer `Option`.
+</ResponseField>
+
 <ResponseField name="period" type="object">
-  Beginn des Mietverhältnisses und dessen tatsächliches Ende nach Anwendung jeglicher
-  Optionslogik.
+  Beginn des Mietverhältnisses und das mögliche Vertragsende, für das diese Zeile gilt.
   <Expandable title="properties">
     <ResponseField name="start" type="date">
       Beginn des Mietverhältnisses.
     </ResponseField>
     <ResponseField name="end" type="date">
-      Tatsächliches Ende des Mietverhältnisses.
+      Mögliches Vertragsende, zu dem der Kündigungstermin oder die Option greift.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -299,7 +313,7 @@ Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
 </ResponseField>
 
 <ResponseField name="response_type" type="integer">
-  Code dafür, wie der Mieter geantwortet hat.
+  Code dafür, wie der Mieter geantwortet hat. `1` = ausgeübt.
 </ResponseField>
 
 <ResponseField name="option_deadline" type="date">
@@ -314,14 +328,6 @@ Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
   Ob die Option automatisch ausgeübt wird, wenn der Mieter nicht antwortet.
 </ResponseField>
 
-<ResponseField name="options_used" type="integer">
-  Anzahl der bereits genutzten Verlängerungsoptionen.
-</ResponseField>
-
-<ResponseField name="options_not_used" type="integer">
-  Anzahl der noch verfügbaren Verlängerungsoptionen.
-</ResponseField>
-
 <ResponseField name="is_terminated" type="boolean">
   Ob das Mietverhältnis gekündigt wurde.
 </ResponseField>
@@ -331,14 +337,17 @@ Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
 </ResponseField>
 
 <ResponseField name="option_state" type="object">
-  Status der Verlängerungsoption als Code+Label-Paar.
+  Status des Kündigungstermins oder der Option als Code+Label-Paar.
   <Expandable title="properties">
     <ResponseField name="code" type="integer">
-      Statuscode, `1`–`4`.
+      Status im Quellsystem: `1` = aktiv, `2` = inaktiv, `3` = noch nicht gültig,
+      `4` = nicht mehr gültig.
     </ResponseField>
     <ResponseField name="label" type="string">
-      Label zum Code: `1` = "Offen", `2` = "Ausgeübt", `3` = "Nicht ausgeübt",
-      `4` = "Abgelaufen".
+      Status als Text: "aktiv", "inaktiv", "noch nicht gültig", "nicht mehr gültig" oder
+      "ausgeübt". Das Label folgt nicht aus dem Code: eine ausgeübte Option trägt "ausgeübt",
+      `code` behält den Status aus dem Quellsystem, zum Beispiel `1`. Ausgeübte Optionen
+      findest du über das Label oder über `response_type` = `1`.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -348,11 +357,11 @@ Ausübung von Optionen und den aktuellen Ausübungsstatus zu verfolgen.
   weggelassen.
 </ResponseField>
 
-<Warning>
-  `floor_area_person_id` allein identifiziert eine Zeile nicht eindeutig, da ein
-  Mietverhältnis mehrere Options-/Verlängerungseinträge haben kann. Zeilen werden als
-  Menge pro `floor_area_person_id` behandelt, nicht als einzeln adressierbare Datensätze.
-</Warning>
+<Note>
+  `contract_end_id` identifiziert eine Zeile eindeutig und bleibt über Syncs hinweg gleich.
+  Ein Mietverhältnis (`floor_area_person_id`) hat meist mehrere Zeilen: eine je
+  Kündigungstermin und Option.
+</Note>
 
 ## index_rent
 
