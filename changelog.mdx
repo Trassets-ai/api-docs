@@ -9,7 +9,7 @@ This page lists changes to the behavior and data model of the API since 13 Octob
 
 Breaking changes carry the tag **Breaking**. While `/v1/` is a preview, they can land without notice (see [Versioning](/concepts/versioning)).
 
-<Update label="YYYY-MM-DD" tags={["Breaking", "Data model"]}>
+<Update label="2026-12-07" tags={["Breaking", "Data model"]}>
   - /v1/contracts/contract_ends now returns one row per termination date or extension option instead of one row per lease. New fields: contract_end_id (stable, unique), parent_contract_end_id (links a termination date to its option) and type. options_used and options_not_used are gone. option_state.code now carries the status from the source system (1 active, 2 inactive, 3 not yet valid, 4 no longer valid); before, 2 meant exercised and 4 expired. Exercised options carry the label "ausgeübt", the code does not show it. See [Contracts](/v1/data-model/contracts).
 </Update>
 
